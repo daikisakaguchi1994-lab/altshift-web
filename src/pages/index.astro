@@ -44,7 +44,7 @@ const faqSchema = {
   description="福岡の中小企業のために、会社の中に入るエンジニア（FDE）が、社長の隣で、抱えすぎた仕事をAIの仕組みにします。AI検索対策・AI業務自動化・AI顧問。オンラインで全国対応、30分の無料相談。"
   schemaData={faqSchema}
 >
-  <Nav overHero=".hero" />
+  <Nav overHero=".hero" heroTone="light" />
 <div class="tp">
   <main>
   <!-- 1 1画面目 -->
@@ -307,16 +307,16 @@ const faqSchema = {
 
   /* ===== 1画面目（8） ===== */
   /* 1画面目は濃い地（黒 → 濃い青緑）＋細かいざらつき。下の節は白のまま（2026-11-28 Daiki氏の指示で、色を参考のページに合わせた） */
-  .hero { position: relative; padding-top: 64px; display: flex; flex-direction: column; overflow: hidden; color: #fff; background: linear-gradient(180deg, #000000 0%, #061116 46%, #0c2032 100%); }
-  .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .19; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .hero { position: relative; padding-top: 64px; display: flex; flex-direction: column; overflow: hidden; color: var(--ink); background: #fff; }
+  .hero::before { display: none; content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .19; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .hero .main { display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(32px, 7vh, 72px) 0 0; position: relative; z-index: 2; }
   /* 5枚の扇：--u は幅の単位（広い画面では止める） */
   .hero .stage { --u: min(1vw, 20px); position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-end; height: calc(var(--u) * 20.4); margin-top: clamp(48px, 8vh, 96px); }
-  .fan-c { flex: none; position: relative; display: block; aspect-ratio: 4 / 3; padding: 8px; border-radius: 24px; background: #fff; box-shadow: 0 34px 60px -28px rgba(0,0,0,.7); transform-origin: 50% 100%; }
+  .fan-c { flex: none; position: relative; display: block; aspect-ratio: 4 / 3; padding: 8px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px rgba(10,10,10,.07), 0 30px 54px -30px rgba(10,10,10,.32); transform-origin: 50% 100%; }
   .fan-c + .fan-c { margin-left: calc(var(--u) * -3.4); }
-  .fan-c i { --veil: linear-gradient(180deg, rgba(8,13,16,.74) 0%, rgba(8,13,16,.6) 36%, rgba(8,13,16,0) 68%); display: block; width: 100%; height: 100%; border-radius: 16px; }
-  @media (min-width: 768px) and (max-width: 1159px) { .fan-c i { --veil: linear-gradient(180deg, rgba(8,13,16,.78) 0%, rgba(8,13,16,.68) 46%, rgba(8,13,16,0) 76%); } }
-  .fan-t { position: absolute; left: 0; right: 0; top: 9%; padding: 0 12%; text-align: center; color: #fff; font-weight: 700; font-size: clamp(14px, calc(var(--u) * 1.3), 21px); line-height: 1.5; font-feature-settings: "palt"; }
+  .fan-c i { --veil: linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.78) 24%, rgba(255,255,255,0) 54%); display: block; width: 100%; height: 100%; border-radius: 16px; }
+  @media (min-width: 768px) and (max-width: 1159px) { .fan-c i { --veil: linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.84) 46%, rgba(255,255,255,0) 74%); } }
+  .fan-t { position: absolute; left: 0; right: 0; top: 9%; padding: 0 12%; text-align: center; color: var(--ink); font-weight: 700; font-size: clamp(14px, calc(var(--u) * 1.3), 21px); line-height: 1.5; font-feature-settings: "palt"; }
   .fan-t em { font-style: normal; }
   .fan-t small { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; letter-spacing: .06em; opacity: .82; }
   .f1 { width: calc(var(--u) * 25); z-index: 1; --ty: 13%; --rot: -5deg; --d: .34s; }
@@ -328,13 +328,13 @@ const faqSchema = {
   .fan-c { transform: translateY(var(--ty)) rotate(var(--rot)); transition: transform .7s var(--ease), box-shadow .3s var(--ease); animation: fan-in 1.05s var(--ease) var(--d) backwards; }
   .fan-c i { transition: filter .3s var(--ease); }
   @keyframes fan-in { from { transform: translateY(calc(var(--ty) + 85%)) rotate(var(--rot)); } }
-  .fan-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .25s var(--ease); border-bottom: 1px solid rgba(255,255,255,.7); }
+  .fan-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .25s var(--ease); border-bottom: 1px solid rgba(10,10,10,.55); }
   @media (hover: hover) and (pointer: fine) {
-    .fan-c:hover, .fan-c:focus-visible { --rot: 0deg; z-index: 6; box-shadow: 0 40px 70px -24px rgba(0,0,0,.85); }
+    .fan-c:hover, .fan-c:focus-visible { --rot: 0deg; z-index: 6; box-shadow: 0 0 0 1px rgba(10,10,10,.07), 0 40px 70px -28px rgba(10,10,10,.4); }
     .fan-c:hover .fan-more, .fan-c:focus-visible .fan-more { opacity: 1; }
     .stage:has(.fan-c:hover) .fan-c:not(:hover) i, .stage:has(.fan-c:focus-visible) .fan-c:not(:focus-visible) i { filter: grayscale(1) brightness(.92); }
   }
-  .fan-c:focus-visible { --rot: 0deg; z-index: 6; outline: 2px solid #a7ddf2; outline-offset: 3px; }
+  .fan-c:focus-visible { --rot: 0deg; z-index: 6; outline: 2px solid var(--ink); outline-offset: 3px; }
   .fan-c:focus-visible .fan-more { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .fan-c { animation: none; transition: none; } .fan-c i, .fan-more { transition: none; } }
   /* 中央以外は字を少し小さく1行に。両端は、画面の中に残る側へ字を寄せる */
@@ -349,16 +349,16 @@ const faqSchema = {
   .f1 i { background: var(--veil), #1a242a url("/images/top/hero-daily.webp") center / cover no-repeat; }
   .f2 i { background: var(--veil), #1a242a url("/images/top/hero-estimate.webp") center / cover no-repeat; }
   .f3 i { background: var(--veil), #1a242a url("/images/top/hero-center.webp") center / cover no-repeat; }
-  .fan-c .fan-t { text-shadow: 0 1px 14px rgba(4,8,10,.6); }
+  .fan-c .fan-t { text-shadow: 0 0 12px rgba(255,255,255,.9); }
   /* 生成した絵のことわり書き */
-  .fan-note { position: absolute; right: 14px; bottom: 10px; z-index: 7; margin: 0; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 1.6; color: #fff; background: rgba(5,8,14,.72); pointer-events: none; }
+  .fan-note { position: absolute; right: 14px; bottom: 10px; z-index: 7; margin: 0; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 1.6; color: var(--ink-2); background: rgba(255,255,255,.88); box-shadow: 0 0 0 1px rgba(10,10,10,.06); pointer-events: none; }
   .f4 i { background: var(--veil), #1a242a url("/images/top/hero-advisor.webp") center / cover no-repeat; }
   .f5 i { background: var(--veil), #1a242a url("/images/top/hero-mission.webp") center / cover no-repeat; }
-  .hero .eyebrow { color: rgba(255,255,255,.78); border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
-  .hero h1 .hl { display: inline-block; margin-top: .12em; padding: .03em .22em .05em; border-radius: .16em; color: #a7ddf2; background: #172d3a; box-shadow: inset 0 0 0 1px #35454e; }
-  .hero .btn-2 { padding: 0 14px; gap: 6px; border: 0; background: transparent; color: #fff; justify-content: center; transition: opacity .3s var(--ease); }
+  .hero .eyebrow .dot { background: var(--ink); }
+  .hero h1 .hl { display: inline-block; margin-top: .12em; padding: .03em .22em .05em; border-radius: .16em; color: var(--ink); background: #f1f2f4; box-shadow: inset 0 0 0 1px #e2e4e8; }
+  .hero .btn-2 { padding: 0 14px; gap: 6px; border: 0; background: transparent; color: var(--ink); justify-content: center; transition: opacity .3s var(--ease); }
   /* 1画面目のボタン：主は白い丸ボタンに小さな矢印だけ（丸い飾りなし）、副は太い字のリンク。PC は高さ40px、スマホは押しやすさのため56pxのまま */
-  .hero .btn-1 { background: #fff; color: #000; padding: 0 20px 0 22px; gap: 8px; }
+  .hero .btn-1 { background: var(--ink); color: #fff; padding: 0 20px 0 22px; gap: 8px; }
   .hero .btn-1 .ic { width: auto; height: auto; background: transparent; }
   .hero .btn-1 .ic svg { stroke: currentColor; }
   .hero .btn-2 { font-weight: 700; }
@@ -375,7 +375,7 @@ const faqSchema = {
   .hero h1 { font-weight: 500; letter-spacing: -.012em; line-height: 1.22; font-size: clamp(40px, 4.85vw, 70px); margin-top: clamp(14px, 2.4vh, 26px); }
   .sub { font-size: clamp(19px, 1.75vw, 25px); font-weight: 700; line-height: 1.6; letter-spacing: .02em; margin-top: clamp(18px, 3vh, 30px); font-feature-settings: "palt"; }
   .sub .p { margin-right: -.4em; }
-  .hero .sub { font-weight: 500; color: rgba(255,255,255,.8); }
+  .hero .sub { font-weight: 500; color: var(--ink-2); }
   @media (min-width: 768px) { .hero .sub { font-size: clamp(18px, 1.5vw, 21px); } }
   .intro .lead { font-size: 17px; color: var(--ink-2); max-width: 46em; margin: 0 auto; }
   .lead strong { color: var(--ink); font-weight: 700; }

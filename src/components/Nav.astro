@@ -11,10 +11,11 @@ const items: [string, string][] = [
 // 今いるページは page、その配下のページ（例 /service/ai-search）は true
 const isCur = (h: string) => (path === h || path === h + '/' ? 'page' : path.startsWith(h + '/') ? 'true' : undefined)
 // overHero：薄い地の1画面目（例 ".hero"）の上にいる間だけ、帯をなくして地になじませる。渡さないページは今までどおり
-const { overHero } = Astro.props as { overHero?: string }
+// heroTone：'light' のときは白い1画面目用（帯の下の線だけ消す）。渡さないときは黒い1画面目用
+const { overHero, heroTone } = Astro.props as { overHero?: string; heroTone?: 'dark' | 'light' }
 ---
 
-<header id="site-nav" class:list={['gn', overHero && 'gn-over']} data-over-hero={overHero}>
+<header id="site-nav" class:list={['gn', overHero && (heroTone === 'light' ? 'gn-over-light' : 'gn-over')]} data-over-hero={overHero} data-hero-tone={heroTone}>
   <div class="gn-in">
     <a class="gn-logo" href="/" aria-label="AltShift トップ"><i></i>altshift</a>
     <nav class="gn-links" aria-label="メイン">
@@ -62,6 +63,7 @@ const { overHero } = Astro.props as { overHero?: string }
   .gn[data-over-hero] .gn-logo { transition: color .4s var(--ease); }
   /* 指定のあるページ（トップ）は、ヘッダーを少し低く・相談ボタンを小さく（スマホはもともと 64px） */
   @media (min-width: 768px) { .gn[data-over-hero] .gn-in { height: 64px; } .gn[data-over-hero] .gn-links .gn-cta { min-height: 36px; padding: 0 16px; } }
+  .gn.gn-over-light:not(.open) { background: #fff; border-bottom-color: transparent; }
   .gn.gn-over:not(.open) { --ink: #fff; --ink-2: rgba(255,255,255,.76); --line: rgba(255,255,255,.3); background: #000; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .gn.gn-over:not(.open) .gn-links .gn-cta { background: #fff; color: #000; }
   .gn.gn-over:not(.open) .gn-links .gn-cta:hover { background: rgba(255,255,255,.86); color: #000; }
@@ -96,7 +98,7 @@ const { overHero } = Astro.props as { overHero?: string }
   const bar = header?.querySelector('.gn-in')
   if (header && zone && bar) {
     let wait = false
-    const upd = () => { wait = false; header.classList.toggle('gn-over', zone.getBoundingClientRect().bottom > bar.getBoundingClientRect().height) }
+    const upd = () => { wait = false; header.classList.toggle(header.dataset.heroTone === 'light' ? 'gn-over-light' : 'gn-over', zone.getBoundingClientRect().bottom > bar.getBoundingClientRect().height) }
     addEventListener('scroll', () => { if (!wait) { wait = true; requestAnimationFrame(upd) } }, { passive: true })
     addEventListener('resize', upd)
     upd()
