@@ -208,16 +208,18 @@ function validateRequestBody(body: unknown): { valid: true; messages: ChatMessag
 
 // --- APIハンドラー ---
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, clientAddress }) => {
   try {
-    // 接続元のIP: Cloudflare では cf-connecting-ip（Cloudflare が付け、利用者は偽れない）を最優先。
-    // x-forwarded-for の先頭は利用者が自由に書けるため、回数制限をすり抜けられる（Vercel のときの後方互換で残す）
-    const ip = request.headers.get('cf-connecting-ip')
-      || request.headers.get('x-forwarded-for')?.split(',')[0]
-      || request.headers.get('x-real-ip')
-      || 'unknown';
+    // 接続元のIP: 公開先のアダプターが確かめた値(Astro の clientAddress)を使う(2026-12-03 Codex監査)。
+    // Cloudflare は cf-connecting-ip、Vercel は自分で上書きした x-forwarded-for から決めるので、利用者は偽れない。
+    // リクエストのヘッダーを直接読むと、利用者が書いた値で回数制限をすり抜けられる。取れないときは全員で共有の枠で数える
+    let ip = 'shared';
+    try {
+      ip = clientAddress || 'shared';
+    } catch {
+      // 公開先によっては clientAddress を使えない(その場合は共有の枠)
+    }
 
-    // Rate limit check (Upstash Redis)
     const isLimited = await checkRateLimit(ip);
     if (isLimited) {
       return new Response(

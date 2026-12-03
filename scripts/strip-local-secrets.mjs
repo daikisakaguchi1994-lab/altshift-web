@@ -2,26 +2,31 @@
 // @astrojs/cloudflare は、手元の .env / .dev.vars の値を dist/server/.dev.vars に写す(wrangler dev で手元確認するため)。
 // dist/ を保存・共有したときに秘密の値が一緒に出ていかないよう、ビルドの最後に消す。
 // Cloudflare へのアップロード(wrangler deploy)には含まれないが、手元の成果物にも残さない。
-// ヘッダー検査などでビルドが止まっても残らないよう、astro.config.mjs では最初に置き、プロセス終了時にも消す。
-// 手元で wrangler dev に値を渡すときは、npx wrangler dev --config dist/server/wrangler.json --env-file .dev.vars のように指定する。
+// ビルドが止まっても残らないよう、astro.config.mjs では最初に置き、プロセス終了時・中断(SIGINT/SIGTERM)時にも消す。
+// 静的ページの生成用(dist/server/.prerender)にも写るので、下の階層まで探して消す(2026-12-03 Codex監査)。
+// 手元で wrangler dev に値を渡すときは、npx wrangler dev --config dist/server/wrangler.json --env-file "$PWD/.dev.vars" のように絶対パスで指定する(相対パスは読み込まれない)。
 import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const isSecretFile = (name) => name === ".dev.vars" || name.startsWith(".dev.vars.") || name === ".env" || name.startsWith(".env.");
 
-/** dir の中の秘密の値のファイルを消し、消した件数を返す(dir が無ければ 0) */
+/** dir の中(下の階層も含む。.prerender など)の秘密の値のファイルを消し、消した件数を返す(dir が無ければ 0) */
 export function removeSecretFiles(dir) {
   let entries = [];
   try {
-    entries = readdirSync(dir);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return 0;
   }
   let removed = 0;
-  for (const name of entries.filter(isSecretFile)) {
-    rmSync(join(dir, name), { force: true });
-    removed++;
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) removed += removeSecretFiles(path);
+    else if (isSecretFile(entry.name)) {
+      rmSync(path, { force: true });
+      removed++;
+    }
   }
   return removed;
 }

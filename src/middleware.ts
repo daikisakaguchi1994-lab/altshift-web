@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { EXTRA_ALLOWED_ORIGINS } from 'astro:env/server';
 
 // --- CORS設定 ---
 const ALLOWED_ORIGINS = [
@@ -6,9 +7,19 @@ const ALLOWED_ORIGINS = [
   'https://www.altshift.jp',
 ];
 
+// 確認用の URL(例: https://altshift-web.<アカウント名>.workers.dev)を、実行時の値 EXTRA_ALLOWED_ORIGINS で足す(2026-12-03 Codex監査)。
+// カンマ区切り・完全一致だけ(ワイルドカードは使わない)。https で始まる値だけを受け付ける。未設定なら本番の2つだけ
+function extraOrigins(): string[] {
+  return (EXTRA_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((v) => v.trim().replace(/\/+$/, ''))
+    .filter((v) => /^https:\/\/[a-z0-9.-]+$/i.test(v));
+}
+
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return false;
   if (ALLOWED_ORIGINS.includes(origin)) return true;
+  if (extraOrigins().includes(origin)) return true;
   // localhost開発用（任意ポート）
   if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return true;
   return false;

@@ -36,6 +36,8 @@ export default defineConfig({
       ANTHROPIC_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       UPSTASH_REDIS_REST_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       UPSTASH_REDIS_REST_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // AIチャットを許可する追加の接続元(確認用の workers.dev など)。カンマ区切り・完全一致。未設定なら altshift.jp と www だけ
+      EXTRA_ALLOWED_ORIGINS: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

@@ -25,23 +25,40 @@ Cloudflare → Workers & Pages → 作成 → 「リポジトリをインポー�
 Worker → Settings → Variables and Secrets（いずれも secret として登録）:
 - `ANTHROPIC_API_KEY`（AIチャット。未設定だとチャットがエラーを返す）
 - `UPSTASH_REDIS_REST_URL`・`UPSTASH_REDIS_REST_TOKEN`（チャットの回数制限。未設定だと制限なしで動く）
+- `EXTRA_ALLOWED_ORIGINS`（任意）: 確認用の URL でチャットを試すときだけ、`https://altshift-web.<アカウント名>.workers.dev` を入れる（カンマ区切り・完全一致）。本番に出したあとは消してよい。未設定だと、チャットは altshift.jp と www からだけ受け付ける。
 
-**Upstash の注意**: Vercel の連携（Marketplace）から作った Upstash の場合、Vercel を解約すると使えなくなるおそれがある（未確認）。Upstash の管理画面で、そのデータベースが Vercel 経由かどうかを確認し、Vercel 経由なら Upstash に直接アカウントを作って新しいデータベースを用意する（保存しているのは回数制限の一時データだけなので、作り直しても困らない）。
+**Upstash の注意**: Vercel の連携（Marketplace）から作った Upstash の場合、Vercel を解約すると使えなくなるおそれがある（未確認）。
+1. Upstash の管理画面で、そのデータベースが Vercel 経由かどうかを確認する。
+2. Vercel 経由なら、Upstash に直接アカウントを作って新しいデータベースを用意し、その URL・TOKEN を Cloudflare に入れる（保存しているのは回数制限の一時データだけなので、作り直しても困らない）。
+3. 手順5で回数制限（短時間に続けて送ると 429 が返る）を確かめるまで、Vercel 側の連携は外さない。
 
 ## 3. 確認用の URL で動きを見る（Claude Code が確認）
 - Cloudflare が `altshift-web.<アカウント名>.workers.dev` で配信を始める。この URL を Claude Code に伝える。
-- 確認: 主なページ・ブログ・事例・サービスの各ページ、`/sitemap-index.xml`・`robots.txt`、404、AIチャット（実際に1回話しかける）。
+- 確認: 主なページ・ブログ・事例・サービスの各ページ、`/sitemap-index.xml`・`robots.txt`、404、セキュリティヘッダー、AIチャット（`EXTRA_ALLOWED_ORIGINS` を入れた場合に、実際に1回話しかける）。
+- 確認（Vercel 側）: 移行のコードが main に入ったあとの Vercel のビルドログで、アダプターが `@astrojs/vercel` になっていること（`VERCEL=1` で自動切替。Vercel の本番が動き続けることの確認）。
 
 ## 4. 本番に出す（あなた）
-1. Cloudflare の DNS で、altshift.jp の `@` の A レコード（今は Vercel に向いている）を削除する。
+切替の前に、戻せるように今の状態を残す。
+1. **今の DNS を記録する**: Cloudflare の DNS で、`altshift.jp`（`@`）と `www` のレコードの種類・値・プロキシの状態（オレンジ／グレーの雲）をスクリーンショットで残す。メール（MX・TXT）など他のレコードは触らない。
 2. Worker `altshift-web` → Settings → Domains & Routes → Custom Domain に `altshift.jp` を追加する（証明書は自動）。
-3. `www.altshift.jp` → `altshift.jp` の転送（Redirect Rules、301/308）を作る。www のレコードは Proxied（オレンジの雲）にする（DNS only だと転送が効かない）。
-4. Vercel の altshift-web プロジェクトからドメインを外す（Vercel を解約するまで、Vercel 側は残しておいてよい）。
+   - 同じ名前のレコードが既にあると追加できないと表示された場合だけ、その `@` のレコード（Vercel 向き）を削除してから、すぐに追加し直す（数分の切替時間が出る）。
+3. `www.altshift.jp` を Proxied（オレンジの雲）にし、Rules → Redirect Rules で `www.altshift.jp` → `https://altshift.jp` へ転送する（301。パスとクエリを保つ設定にする。例: `/blog?x=1` → `https://altshift.jp/blog?x=1`）。DNS only のままだと転送が効かない。
+4. Vercel の altshift-web プロジェクトのドメイン設定は、**手順5の確認が終わり、戻す必要がないと判断するまで残す**（すぐ戻せるように）。
 
 ## 5. 切替後の確認（Claude Code）
-- [ ] `https://altshift.jp/` → 200、主なページ・サイトマップ
-- [ ] `https://www.altshift.jp` → `altshift.jp` へ転送
-- [ ] AIチャットが返事をする。短時間に続けて送ると回数制限がかかる（Upstash を設定した場合）
+- [ ] `https://altshift.jp/` → 200、主なページ・サイトマップ・セキュリティヘッダー
+- [ ] `https://www.altshift.jp/blog?x=1` → `https://altshift.jp/blog?x=1` へ転送
+- [ ] AIチャットが返事をする。短時間に続けて送ると 429（回数制限）が返る（Upstash を設定した場合）
+- [ ] 問題がなければ、`EXTRA_ALLOWED_ORIGINS` を消し、Vercel のドメイン設定を外す（あなた）
 
 ## Vercel に戻すとき
-- コードはそのまま使える。Cloudflare の DNS で、altshift.jp の A レコードを Vercel の値に戻し、Worker の Custom Domain を外す。
+コードはそのまま使える（Vercel のビルドでは `VERCEL=1` が入り、自動で Vercel 用になる）。
+1. Worker → Settings → Domains & Routes で、`altshift.jp` の Custom Domain を外す。
+2. Cloudflare の DNS で、手順4-1で記録した `@` のレコード（種類・値・プロキシの状態）を元どおり作り直す。
+3. www の転送ルールは残してよい（Vercel 側でも www → altshift.jp の形は同じ）。記録時に www が別の向きだった場合は、記録どおりに戻す。
+4. `https://altshift.jp/` が Vercel から返ることを確認する（Claude Code）。
+
+## 補足: 依存パッケージの警告（2026-12-03 時点）
+- 移行で増えた `npm audit` の警告5件（`@astrojs/cloudflare`・`@cloudflare/vite-plugin`・`wrangler`・`miniflare`・`ws`）は、すべて `ws`（手元の開発・ビルド用のシミュレーター miniflare が使う）が原因。公開される Worker には含まれない。
+- `wrangler` は `@cloudflare/vite-plugin` が使う版（4.168.0）にそろえ、1つにまとめた。
+- `@astrojs/cloudflare` は 13.3.1 に固定（13.4.0 は Astro 6 と組み合わせるとビルドが失敗する）。
