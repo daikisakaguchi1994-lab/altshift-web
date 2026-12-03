@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import Anthropic from '@anthropic-ai/sdk';
 import { Redis } from '@upstash/redis';
+import { ANTHROPIC_API_KEY, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN } from 'astro:env/server';
 
 export const prerender = false;
 
@@ -13,19 +14,25 @@ const VALID_ROLES = ['user', 'assistant'] as const;
 const RATE_LIMIT_MAX = 12;           // 10分間の上限メッセージ数
 const RATE_LIMIT_WINDOW_SEC = 600;   // 10分（秒）
 
-// 環境変数未設定時はnull（ローカル開発でエラーにならない）
-const redis = (import.meta.env.UPSTASH_REDIS_REST_URL && import.meta.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: import.meta.env.UPSTASH_REDIS_REST_URL,
-      token: import.meta.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
+// 環境変数未設定時はnull（ローカル開発でエラーにならない）。
+// 2026-12-03 Cloudflare 移行: 秘密の値は astro:env で実行時に読み、最初のリクエストのときに作る
+// （Cloudflare では、モジュールの読み込み時点ではまだ実行時の値が無いことがあるため）
+let redisClient: Redis | null | undefined;
+function getRedis(): Redis | null {
+  if (redisClient === undefined) {
+    redisClient = UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN
+      ? new Redis({ url: UPSTASH_REDIS_REST_URL, token: UPSTASH_REDIS_REST_TOKEN })
+      : null;
+  }
+  return redisClient;
+}
 
 /**
  * Upstash Redis によるIP別レート制限
  * @returns true = 制限超過（429を返すべき）, false = 通過OK
  */
 async function checkRateLimit(ip: string): Promise<boolean> {
+  const redis = getRedis();
   if (!redis) return false; // Redis未設定 → 制限なしで通過
 
   try {
@@ -201,13 +208,20 @@ function validateRequestBody(body: unknown): { valid: true; messages: ChatMessag
 
 // --- APIハンドラー ---
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async (context) => {
+  const { request } = context;
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]
-      || request.headers.get('x-real-ip')
-      || 'unknown';
+    // 接続元のIP: 公開先のアダプターが確かめた値(Astro の clientAddress)を使う(2026-12-03 Codex監査)。
+    // Cloudflare は cf-connecting-ip、Vercel は自分で上書きした x-forwarded-for から決めるので、利用者は偽れない。
+    // リクエストのヘッダーを直接読むと、利用者が書いた値で回数制限をすり抜けられる。取れないときは全員で共有の枠で数える
+    // clientAddress は取れないと例外を投げる。引数で受け取ると関数に入る前に例外になるので、ここで読む(2026-12-03 Codex再監査)
+    let ip = 'shared';
+    try {
+      ip = context.clientAddress || 'shared';
+    } catch {
+      // 公開先が接続元を渡さないとき(その場合は共有の枠)
+    }
 
-    // Rate limit check (Upstash Redis)
     const isLimited = await checkRateLimit(ip);
     if (isLimited) {
       return new Response(
@@ -256,7 +270,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const client = new Anthropic({
-      apiKey: import.meta.env.ANTHROPIC_API_KEY,
+      apiKey: ANTHROPIC_API_KEY,
     });
 
     const response = await client.messages.create({

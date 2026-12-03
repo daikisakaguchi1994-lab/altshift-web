@@ -1,0 +1,10 @@
+// Cloudflare Workers の設定(2026-12-03 Vercel から移行)。
+// 入口(main)と静的ファイルの置き場所(assets.directory)は、@astrojs/cloudflare がビルド時に dist/server/wrangler.json へ書き足す。
+// Workers Builds でつなぐときは、ダッシュボードの Worker 名をこの name と同じ「altshift-web」にする。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "altshift-web",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+}

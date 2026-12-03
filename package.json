@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.101.0",
+    "@astrojs/cloudflare": "13.3.1",
     "@astrojs/react": "^5.0.7",
     "@astrojs/sitemap": "^3.7.2",
     "@astrojs/vercel": "^10.0.8",
@@ -27,6 +28,10 @@
     "tailwindcss": "^4.2.2"
   },
   "devDependencies": {
-    "playwright": "^1.61.0"
+    "playwright": "^1.61.0",
+    "wrangler": "4.168.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }
