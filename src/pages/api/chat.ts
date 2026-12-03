@@ -208,16 +208,18 @@ function validateRequestBody(body: unknown): { valid: true; messages: ChatMessag
 
 // --- APIハンドラー ---
 
-export const POST: APIRoute = async ({ request, clientAddress }) => {
+export const POST: APIRoute = async (context) => {
+  const { request } = context;
   try {
     // 接続元のIP: 公開先のアダプターが確かめた値(Astro の clientAddress)を使う(2026-12-03 Codex監査)。
     // Cloudflare は cf-connecting-ip、Vercel は自分で上書きした x-forwarded-for から決めるので、利用者は偽れない。
     // リクエストのヘッダーを直接読むと、利用者が書いた値で回数制限をすり抜けられる。取れないときは全員で共有の枠で数える
+    // clientAddress は取れないと例外を投げる。引数で受け取ると関数に入る前に例外になるので、ここで読む(2026-12-03 Codex再監査)
     let ip = 'shared';
     try {
-      ip = clientAddress || 'shared';
+      ip = context.clientAddress || 'shared';
     } catch {
-      // 公開先によっては clientAddress を使えない(その場合は共有の枠)
+      // 公開先が接続元を渡さないとき(その場合は共有の枠)
     }
 
     const isLimited = await checkRateLimit(ip);

@@ -6,6 +6,7 @@
 
 前提:
 - 本番ブランチは `main`。移行のコードが main に入ってから、手順1を始める。
+- **マージの前に（あなた）**: Vercel の altshift-web → Settings → Environment Variables で「Automatically expose System Environment Variables」がオンになっていることを確認する。オフだとビルドに `VERCEL=1` が入らず、Vercel の本番が Cloudflare 用で作られて動かなくなる（Vercel 公式: System Environment Variables）。
 - 秘密の値（APIキーなど）は、Cloudflare の画面へ直接入れる。チャット・リポジトリ・メモに貼らない。
 - altshift.jp の DNS は、すでに Cloudflare で管理している（ネームサーバーの変更は不要）。
 
@@ -59,6 +60,6 @@ Worker → Settings → Variables and Secrets（いずれも secret として登
 4. `https://altshift.jp/` が Vercel から返ることを確認する（Claude Code）。
 
 ## 補足: 依存パッケージの警告（2026-12-03 時点）
-- 移行で増えた `npm audit` の警告5件（`@astrojs/cloudflare`・`@cloudflare/vite-plugin`・`wrangler`・`miniflare`・`ws`）は、すべて `ws`（手元の開発・ビルド用のシミュレーター miniflare が使う）が原因。公開される Worker には含まれない。
+- 移行で増えた `npm audit` の警告5件は、すべて `ws`（手元の開発・ビルド用のシミュレーター miniflare が使う）の古い版が原因だった。`package.json` の `overrides` で修正版（8.23.0）にそろえ、警告は移行前と同じ件数に戻した。
 - `wrangler` は `@cloudflare/vite-plugin` が使う版（4.168.0）にそろえ、1つにまとめた。
 - `@astrojs/cloudflare` は 13.3.1 に固定（13.4.0 は Astro 6 と組み合わせるとビルドが失敗する）。

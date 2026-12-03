@@ -30,5 +30,8 @@
   "devDependencies": {
     "playwright": "^1.61.0",
     "wrangler": "4.168.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }
