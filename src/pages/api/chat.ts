@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import Anthropic from '@anthropic-ai/sdk';
 import { Redis } from '@upstash/redis';
+import { ANTHROPIC_API_KEY, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN } from 'astro:env/server';
 
 export const prerender = false;
 
@@ -13,19 +14,25 @@ const VALID_ROLES = ['user', 'assistant'] as const;
 const RATE_LIMIT_MAX = 12;           // 10分間の上限メッセージ数
 const RATE_LIMIT_WINDOW_SEC = 600;   // 10分（秒）
 
-// 環境変数未設定時はnull（ローカル開発でエラーにならない）
-const redis = (import.meta.env.UPSTASH_REDIS_REST_URL && import.meta.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: import.meta.env.UPSTASH_REDIS_REST_URL,
-      token: import.meta.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
+// 環境変数未設定時はnull（ローカル開発でエラーにならない）。
+// 2026-12-03 Cloudflare 移行: 秘密の値は astro:env で実行時に読み、最初のリクエストのときに作る
+// （Cloudflare では、モジュールの読み込み時点ではまだ実行時の値が無いことがあるため）
+let redisClient: Redis | null | undefined;
+function getRedis(): Redis | null {
+  if (redisClient === undefined) {
+    redisClient = UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN
+      ? new Redis({ url: UPSTASH_REDIS_REST_URL, token: UPSTASH_REDIS_REST_TOKEN })
+      : null;
+  }
+  return redisClient;
+}
 
 /**
  * Upstash Redis によるIP別レート制限
  * @returns true = 制限超過（429を返すべき）, false = 通過OK
  */
 async function checkRateLimit(ip: string): Promise<boolean> {
+  const redis = getRedis();
   if (!redis) return false; // Redis未設定 → 制限なしで通過
 
   try {
@@ -203,7 +210,10 @@ function validateRequestBody(body: unknown): { valid: true; messages: ChatMessag
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]
+    // 接続元のIP: Cloudflare では cf-connecting-ip（Cloudflare が付け、利用者は偽れない）を最優先。
+    // x-forwarded-for の先頭は利用者が自由に書けるため、回数制限をすり抜けられる（Vercel のときの後方互換で残す）
+    const ip = request.headers.get('cf-connecting-ip')
+      || request.headers.get('x-forwarded-for')?.split(',')[0]
       || request.headers.get('x-real-ip')
       || 'unknown';
 
@@ -256,7 +266,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const client = new Anthropic({
-      apiKey: import.meta.env.ANTHROPIC_API_KEY,
+      apiKey: ANTHROPIC_API_KEY,
     });
 
     const response = await client.messages.create({

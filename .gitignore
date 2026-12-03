@@ -34,3 +34,8 @@ screenshots/
 
 # experiments / prototypes
 _experiments/
+
+# Cloudflare(wrangler の手元の作業ファイルと、手元用の秘密の値)
+.wrangler/
+.dev.vars
+.dev.vars.*
